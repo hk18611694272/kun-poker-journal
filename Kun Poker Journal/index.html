@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>♠ Kun Poker Journal</title>
+<style>
+/* ============================================================
+   CSS Reset & Base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0a0a0a;
+  --bg-card: #141414;
+  --bg-card-hover: #1a1a1a;
+  --bg-input: #1a1a1a;
+  --bg-surface: #1e1e1e;
+  --border: #2a2a2a;
+  --border-focus: #c0392b;
+  --text-primary: #f0f0f0;
+  --text-secondary: #999;
+  --text-muted: #666;
+  --accent: #c0392b;
+  --accent-light: #e74c3c;
+  --accent-glow: rgba(192, 57, 43, 0.15);
+  --win: #2ecc71;
+  --win-bg: rgba(46, 204, 113, 0.1);
+  --loss: #e74c3c;
+  --loss-bg: rgba(231, 76, 60, 0.1);
+  --gold: #f0c040;
+  --nav-height: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ============================================================
+   App Container
+   ============================================================ */
+.app {
+  max-width: 500px;
+  margin: 0 auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ============================================================
+   Header
+   ============================================================ */
+.header {
+  padding: 16px 20px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+
+.header-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-title .suit {
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.15s;
+}
+
+.btn-icon:active { background: var(--bg-surface); border-color: var(--text-muted); }
+
+/* ============================================================
+   Main Content Area
+   ============================================================ */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 16px 16px;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+.content::-webkit-scrollbar { width: 0; }
+
+/* ============================================================
+   Pages
+   ============================================================ */
+.page {
+  display: none;
+  animation: fadeSlideIn 0.25s ease;
+}
+
+.page.active { display: block; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   Dashboard Cards
+   ============================================================ */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card.full { grid-column: 1 / -1; }
+
+.stat-card .label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-card .value {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+.stat-card .value.positive { color: var(--win); }
+.stat-card .value.negative { color: var(--loss); }
+.stat-card .value.tilt-warn { color: var(--accent-light); }
+
+.stat-card .sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.stat-card .accent-dot {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.5;
+}
+
+/* ============================================================
+   Quick Actions
+   ============================================================ */
+.quick-actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.btn {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: white;
+}
+
+.btn-primary:active { background: var(--accent-light); }
+
+.btn-secondary {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:active { background: var(--bg-surface); }
+
+.btn-outline {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.btn-outline:active { background: var(--bg-card); }
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: var(--radius-xs);
+  flex: none;
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--loss);
+  border: 1px solid var(--loss);
+}
+
+.btn-danger:active { background: var(--loss-bg); }
+
+/* ============================================================
+   Recent Hands Preview
+   ============================================================ */
+.section-title {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recent-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.recent-item:active { background: var(--bg-card-hover); }
+
+.recent-item .hand-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.recent-item .cards {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.recent-item .meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-item .profit {
+  font-weight: 700;
+  font-size: 15px;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  margin-left: 12px;
+}
+
+.recent-item .profit.win { color: var(--win); }
+.recent-item .profit.loss { color: var(--loss); }
+
+.recent-item .tags-row {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+
+.tag-dot {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+}
+
+.empty-state .icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state .text { font-size: 14px; }
+
+/* ============================================================
+   Forms
+   ============================================================ */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-label .required { color: var(--accent); margin-left: 2px; }
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-family: inherit;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.form-textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+
+.form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+/* Chips / Multi-select */
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.chip.selected {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.chip:active { opacity: 0.8; }
+
+/* Slider */
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.slider-wrap input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-surface);
+  outline: none;
+}
+
+.slider-wrap input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.slider-value {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 28px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.slider-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 4px;
+}
+
+.emotion-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* Profit input */
+.profit-input-wrap {
+  position: relative;
+}
+
+.profit-prefix {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.profit-input-wrap .form-input {
+  padding-left: 30px;
+}
+
+/* Rating selector */
+.rating-group {
+  display: flex;
+  gap: 8px;
+}
+
+.rating-btn {
+  flex: 1;
+  padding: 10px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  text-align: center;
+  transition: all 0.15s;
+}
+
+.rating-btn.selected { background: var(--accent); color: white; border-color: var(--accent); }
+.rating-btn:active { opacity: 0.8; }
+
+.rating-btn.rating-a.selected { background: var(--win); border-color: var(--win); }
+.rating-btn.rating-d.selected { background: var(--loss); border-color: var(--loss); }
+
+/* Save Button */
+.btn-save {
+  width: 100%;
+  padding: 14px;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  background: var(--accent);
+  color: white;
+  transition: all 0.15s;
+  font-family: inherit;
+  margin-top: 8px;
+}
+
+.btn-save:active { background: var(--accent-light); }
+
+/* ============================================================
+   Statistics
+   ============================================================ */
+.stat-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.stat-section h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.chart-container {
+  width: 100%;
+  height: 200px;
+  position: relative;
+}
+
+.chart-container canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.stat-table {
+  width: 100%;
+  font-size: 13px;
+}
+
+.stat-table tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.stat-table tr:last-child { border-bottom: none; }
+
+.stat-table td {
+  padding: 10px 8px;
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.stat-table td:first-child { color: var(--text-primary); font-weight: 500; }
+.stat-table td:last-child { text-align: right; font-family: var(--font-mono); }
+
+.stat-table .count { font-size: 11px; color: var(--text-muted); }
+
+.stat-table .profit-cell.win { color: var(--win); }
+.stat-table .profit-cell.loss { color: var(--loss); }
+
+/* ============================================================
+   History
+   ============================================================ */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filter-bar .btn-sm { flex: 1; }
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  transition: all 0.15s;
+}
+
+.history-item:active { background: var(--bg-card-hover); }
+
+.history-item .top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.history-item .date {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.history-item .cards-badge {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.history-item .profit-badge {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.history-item .profit-badge.win { color: var(--win); }
+.history-item .profit-badge.loss { color: var(--loss); }
+
+.history-item .mid-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.history-item .info-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.history-item .actions-row {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* ============================================================
+   Detail Modal
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal-sheet {
+  background: var(--bg-card);
+  border-radius: 16px 16px 0 0;
+  width: 100%;
+  max-width: 500px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 20px;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.modal-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  margin: 0 auto 16px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.modal-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: none;
+  color: var(--text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detail-field {
+  margin-bottom: 12px;
+}
+
+.detail-field .field-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.detail-field .field-value {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.detail-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   Bottom Navigation
+   ============================================================ */
+.bottom-nav {
+  display: flex;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  padding-bottom: var(--safe-bottom);
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  gap: 3px;
+}
+
+.nav-item.active { color: var(--accent); }
+
+.nav-item .nav-icon { font-size: 20px; }
+.nav-item .nav-label { font-size: 10px; font-weight: 500; }
+
+.nav-item.add-btn {
+  position: relative;
+  top: -12px;
+}
+
+.nav-item.add-btn .nav-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  box-shadow: 0 4px 12px rgba(192, 57, 43, 0.4);
+}
+
+.nav-item.add-btn:active .nav-icon { background: var(--accent-light); }
+
+/* ============================================================
+   Toast
+   ============================================================ */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 200;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  border: 1px solid var(--border);
+}
+
+.toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.toast.success { border-color: var(--win); color: var(--win); }
+.toast.error { border-color: var(--loss); color: var(--loss); }
+
+/* ============================================================
+   Backup / Settings Panel
+   ============================================================ */
+.settings-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-section h3 {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+.settings-row {
+  display: flex;
+  gap: 8px;
+}
+
+input[type="file"] { display: none; }
+
+/* Profit sum row in detail */
+.profit-detail {
+  font-size: 28px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+.profit-detail.win { color: var(--win); }
+.profit-detail.loss { color: var(--loss); }
+
+/* Emotion bar */
+.emotion-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emotion-bar .bar-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.emotion-bar .bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+.emotion-bar .bar-fill.low { background: var(--win); }
+.emotion-bar .bar-fill.mid { background: var(--gold); }
+.emotion-bar .bar-fill.high { background: var(--loss); }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-title">
+      <span class="suit">♠</span> Kun Poker Journal
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" id="btnExportCSV" title="导出CSV">📥</button>
+      <button class="btn-icon" id="btnBackup" title="备份恢复">⚙</button>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <main class="content" id="content">
+
+    <!-- ========== Dashboard ========== -->
+    <section class="page active" id="page-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="label">累计手牌</div>
+          <div class="value" id="dashTotalHands">0</div>
+          <div class="sub">手</div>
+          <div class="accent-dot"></div>
+        </div>
+        <div class="stat-card">
+          <div class="label">累计盈亏</div>
+          <div class="value" id="dashTotalProfit">¥0</div>
+          <div class="accent-dot"></div>
+        </div>
+        <div class="stat-card">
+          <div class="label">近30天盈亏</div>
+          <div class="value" id="dashProfit30d">¥0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">最大亏损手</div>
+          <div class="value" id="dashMaxLoss">¥0</div>
+        </div>
+        <div class="stat-card full">
+          <div class="label">🔥 Tilt 损失（情绪≥4）</div>
+          <div class="value tilt-warn" id="dashTiltLoss">¥0</div>
+          <div class="sub">情绪失控累计亏损</div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="btn btn-primary" id="btnNewHand">+ 记录新手牌</button>
+        <button class="btn btn-secondary" id="btnGoStats">📊 查看统计</button>
+        <button class="btn btn-outline" id="btnGoHistory">📋 历史记录</button>
+      </div>
+
+      <div class="section-title">最近手牌 <span id="recentCount" style="font-weight:400;text-transform:none;"></span></div>
+      <div class="recent-list" id="recentHands"></div>
+    </section>
+
+    <!-- ========== New Hand ========== -->
+    <section class="page" id="page-new-hand">
+      <form id="handForm" autocomplete="off">
+        <input type="hidden" id="editId" value="">
+
+        <div class="form-group">
+          <label class="form-label">日期时间 <span class="required">*</span></label>
+          <input type="datetime-local" class="form-input" id="fDateTime" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">当前当天状态</label>
+          <select class="form-select" id="fSessionStatus">
+            <option value="">请选择</option>
+            <option value="losing">输钱中</option>
+            <option value="even">持平</option>
+            <option value="win_0_2w">盈利 0-2 万</option>
+            <option value="win_2_5w">盈利 2-5 万</option>
+            <option value="win_5w_plus">盈利 5 万以上</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">游戏级别 <span class="required">*</span></label>
+          <div class="chip-group" id="chipStakes">
+            <span class="chip" data-value="5/10">5/10</span>
+            <span class="chip" data-value="10/20">10/20</span>
+            <span class="chip" data-value="20/40">20/40</span>
+            <span class="chip" data-value="25/50">25/50</span>
+            <span class="chip" data-value="50/100">50/100</span>
+            <span class="chip" data-value="other">其他</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">有效筹码深度</label>
+          <div class="chip-group" id="chipStack">
+            <span class="chip" data-value="<100BB">&lt;100BB</span>
+            <span class="chip" data-value="100-200BB">100-200BB</span>
+            <span class="chip" data-value="200-300BB">200-300BB</span>
+            <span class="chip" data-value=">300BB">&gt;300BB 高风险</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">我的位置 <span class="required">*</span></label>
+          <div class="chip-group" id="chipPosition">
+            <span class="chip" data-value="UTG">UTG</span>
+            <span class="chip" data-value="MP">MP</span>
+            <span class="chip" data-value="CO">CO</span>
+            <span class="chip" data-value="BTN">BTN</span>
+            <span class="chip" data-value="SB">SB</span>
+            <span class="chip" data-value="BB">BB</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">我的手牌 <span class="required">*</span></label>
+          <input type="text" class="form-input" id="fHoleCards" placeholder="例：AsKs" style="font-family:var(--font-mono);text-transform:uppercase;">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">翻前行动</label>
+          <input type="text" class="form-input" id="fPreflop" placeholder="例：UTG open 300, BTN call">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Flop</label>
+          <input type="text" class="form-input" id="fFlop" placeholder="例：Ks 7h 2d">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Turn</label>
+          <input type="text" class="form-input" id="fTurn" placeholder="例：Qc">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">River</label>
+          <input type="text" class="form-input" id="fRiver" placeholder="例：3s">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">本手盈亏 <span class="required">*</span></label>
+          <div class="profit-input-wrap">
+            <input type="number" class="form-input" id="fProfit" placeholder="盈利正数，亏损负数" step="100">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">手牌标签（多选）</label>
+          <div class="chip-group" id="chipTags">
+            <span class="chip" data-value="价值下注">价值下注</span>
+            <span class="chip" data-value="薄价值">薄价值</span>
+            <span class="chip" data-value="主动诈唬">主动诈唬</span>
+            <span class="chip" data-value="抓诈 Bluff Catch">抓诈 Bluff Catch</span>
+            <span class="chip" data-value="Hero Call">Hero Call</span>
+            <span class="chip" data-value="Hero Fold">Hero Fold</span>
+            <span class="chip" data-value="Cooler">Cooler</span>
+            <span class="chip" data-value="Bad Beat">Bad Beat</span>
+            <span class="chip" data-value="情绪牌">情绪牌</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">情绪指数</label>
+          <div class="slider-wrap">
+            <input type="range" min="0" max="5" value="0" id="fEmotion">
+            <span class="slider-value" id="emotionValue">0</span>
+          </div>
+          <div class="emotion-desc" id="emotionDesc">完全冷静</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">手牌质量评分 <span class="required">*</span></label>
+          <div class="rating-group" id="ratingGroup">
+            <span class="rating-btn rating-a" data-value="A">A · 正确决策</span>
+            <span class="rating-btn" data-value="B">B · 小错误</span>
+            <span class="rating-btn" data-value="C">C · 明显错误</span>
+            <span class="rating-btn rating-d" data-value="D">D · 情绪失控</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">错误原因（多选）</label>
+          <div class="chip-group" id="chipErrors">
+            <span class="chip" data-value="无错误">无错误</span>
+            <span class="chip" data-value="河牌支付过宽">河牌支付过宽</span>
+            <span class="chip" data-value="过度相信对手诈唬">过度相信对手诈唬</span>
+            <span class="chip" data-value="诈唬频率过高">诈唬频率过高</span>
+            <span class="chip" data-value="深码投入过多">深码投入过多</span>
+            <span class="chip" data-value="想赢回来">想赢回来</span>
+            <span class="chip" data-value="价值下注不足">价值下注不足</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">一句话复盘</label>
+          <textarea class="form-textarea" id="fReview" placeholder="如果重新打一遍，我会怎么调整？"></textarea>
+        </div>
+
+        <button type="submit" class="btn-save" id="btnSubmit">💾 保存手牌</button>
+      </form>
+    </section>
+
+    <!-- ========== Statistics ========== -->
+    <section class="page" id="page-stats">
+      <div class="stat-section" id="statsEmotion">
+        <h3>📊 情绪 vs 盈亏</h3>
+        <div class="chart-container"><canvas id="chartEmotion"></canvas></div>
+      </div>
+
+      <div class="stat-section">
+        <h3>📈 盈亏走势</h3>
+        <div class="chart-container"><canvas id="chartTrend"></canvas></div>
+      </div>
+
+      <div class="stat-section" id="statsErrors">
+        <h3>⚠ 错误排行榜</h3>
+        <div id="errorRanking"></div>
+      </div>
+
+      <div class="stat-section" id="statsTags">
+        <h3>🏷 标签统计</h3>
+        <div id="tagStats"></div>
+      </div>
+
+      <div class="stat-section" id="statsDeep">
+        <h3>🔴 深码统计（&gt;300BB）</h3>
+        <div id="deepStats"></div>
+      </div>
+
+      <div class="stat-section" id="statsTop10">
+        <h3>💸 最大亏损 Top 10</h3>
+        <div id="topLosses"></div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="btn btn-outline" id="btnAIExport">🤖 生成 AI 复盘文本</button>
+      </div>
+    </section>
+
+    <!-- ========== History ========== -->
+    <section class="page" id="page-history">
+      <div class="filter-bar">
+        <button class="btn btn-sm btn-secondary filter-btn active" data-filter="all">全部</button>
+        <button class="btn btn-sm btn-outline filter-btn" data-filter="win">盈利</button>
+        <button class="btn btn-sm btn-outline filter-btn" data-filter="loss">亏损</button>
+        <button class="btn btn-sm btn-outline filter-btn" data-filter="tilt">Tilt</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+      <div id="historyEmpty" class="empty-state" style="display:none;">
+        <div class="icon">📋</div>
+        <div class="text">暂无记录</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">首页</span>
+    </button>
+    <button class="nav-item" data-page="history">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">历史</span>
+    </button>
+    <button class="nav-item add-btn" data-page="new-hand">
+      <span class="nav-icon">+</span>
+      <span class="nav-label">记录</span>
+    </button>
+    <button class="nav-item" data-page="stats">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">统计</span>
+    </button>
+    <button class="nav-item" id="navSettings">
+      <span class="nav-icon">⚙</span>
+      <span class="nav-label">设置</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Detail / Edit Modal -->
+<div class="modal-overlay" id="modalOverlay" style="display:none;">
+  <div class="modal-sheet" id="modalSheet"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Backup Modal -->
+<div class="modal-overlay" id="backupOverlay" style="display:none;">
+  <div class="modal-sheet" id="backupSheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h2>备份 & 恢复</h2>
+      <button class="modal-close" id="backupClose">✕</button>
+    </div>
+    <div class="settings-section">
+      <h3>导出数据备份</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">将所有数据导出为 JSON 文件，可用于迁移或恢复。</p>
+      <button class="btn btn-primary" id="btnDownloadBackup" style="width:100%;">📥 下载备份文件</button>
+    </div>
+    <div class="settings-section">
+      <h3>恢复数据</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">从之前导出的备份文件恢复数据。<br><span style="color:var(--loss);">⚠ 当前数据将被覆盖！</span></p>
+      <input type="file" id="restoreFile" accept=".json">
+      <button class="btn btn-danger" id="btnRestore" style="width:100%;">📤 选择文件并恢复</button>
+    </div>
+    <div class="settings-section">
+      <h3>导出 CSV</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">导出所有手牌为 CSV 格式，可用 Excel 打开。</p>
+      <button class="btn btn-outline" id="btnExportCSV2" style="width:100%;">📊 导出 CSV 文件</button>
+    </div>
+    <div class="settings-section">
+      <h3>清除所有数据</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">⚠ 此操作不可撤销，所有手牌记录将被永久删除。</p>
+      <button class="btn btn-danger" id="btnClearAll" style="width:100%;">🗑 清除所有数据</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Kun Poker Journal - Main Application
+   ============================================================ */
+
+// ---------- Storage Layer ----------
+const STORAGE_KEY = 'kun_poker_journal_hands';
+
+function loadHands() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveHands(hands) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(hands));
+}
+
+function getHands() { return loadHands(); }
+
+function addHand(hand) {
+  const hands = loadHands();
+  hand.id = hand.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  hand.createdAt = hand.createdAt || new Date().toISOString();
+  hands.unshift(hand);
+  saveHands(hands);
+  return hand;
+}
+
+function updateHand(id, data) {
+  const hands = loadHands();
+  const idx = hands.findIndex(h => h.id === id);
+  if (idx === -1) return null;
+  hands[idx] = { ...hands[idx], ...data, id };
+  saveHands(hands);
+  return hands[idx];
+}
+
+function deleteHand(id) {
+  const hands = loadHands();
+  const filtered = hands.filter(h => h.id !== id);
+  saveHands(filtered);
+}
+
+function getHandById(id) {
+  return loadHands().find(h => h.id === id);
+}
+
+// ---------- Helpers ----------
+function formatMoney(n) {
+  if (n == null || isNaN(n)) return '¥0';
+  const abs = Math.abs(n);
+  let s;
+  if (abs >= 10000) {
+    s = (abs / 10000).toFixed(1) + '万';
+  } else {
+    s = abs.toLocaleString('zh-CN');
+  }
+  return (n >= 0 ? '¥+' : '¥-') + s;
+}
+
+function formatMoneyShort(n) {
+  if (n == null || isNaN(n)) return '0';
+  const sign = n >= 0 ? '+' : '-';
+  const abs = Math.abs(n);
+  if (abs >= 10000) return sign + (abs / 10000).toFixed(1) + 'w';
+  return sign + abs;
+}
+
+function formatDate(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  const m = (d.getMonth() + 1).toString().padStart(2, '0');
+  const day = d.getDate().toString().padStart(2, '0');
+  const h = d.getHours().toString().padStart(2, '0');
+  const min = d.getMinutes().toString().padStart(2, '0');
+  return `${m}/${day} ${h}:${min}`;
+}
+
+function formatDateFull(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  const y = d.getFullYear();
+  const m = (d.getMonth() + 1).toString().padStart(2, '0');
+  const day = d.getDate().toString().padStart(2, '0');
+  const h = d.getHours().toString().padStart(2, '0');
+  const min = d.getMinutes().toString().padStart(2, '0');
+  return `${y}/${m}/${day} ${h}:${min}`;
+}
+
+function nowLocal() {
+  const d = new Date();
+  const offset = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - offset * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+const SESSION_LABELS = {
+  'losing': '输钱中',
+  'even': '持平',
+  'win_0_2w': '盈利 0-2w',
+  'win_2_5w': '盈利 2-5w',
+  'win_5w_plus': '盈利 5w+'
+};
+
+const QUALITY_LABELS = { 'A': 'A·正确决策', 'B': 'B·小错误', 'C': 'C·明显错误', 'D': 'D·情绪失控' };
+
+// ---------- Navigation ----------
+let currentPage = 'dashboard';
+const pageCache = {};
+
+function navigateTo(page, data) {
+  pageCache[currentPage] = null; // clear cache hint
+  currentPage = page;
+  pageCache[page] = data || null;
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const targetPage = document.getElementById('page-' + page);
+  if (targetPage) targetPage.classList.add('active');
+
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(n => {
+    if (n.dataset.page === page) n.classList.add('active');
+  });
+
+  document.getElementById('content').scrollTop = 0;
+  renderPage(page);
+}
+
+function renderPage(page) {
+  switch (page) {
+    case 'dashboard': renderDashboard(); break;
+    case 'new-hand':
+      if (pageCache['new-hand'] && pageCache['new-hand'].mode === 'edit') {
+        fillForm(pageCache['new-hand'].hand);
+      } else if (!pageCache['new-hand']) {
+        resetForm();
+      }
+      break;
+    case 'stats': renderStats(); break;
+    case 'history': renderHistory(); break;
+  }
+}
+
+// ---------- Toast ----------
+let toastTimer;
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  clearTimeout(toastTimer);
+  el.textContent = msg;
+  el.className = 'toast ' + (type || '') + ' show';
+  toastTimer = setTimeout(() => { el.classList.remove('show'); }, 2000);
+}
+
+// ---------- Dashboard ----------
+function renderDashboard() {
+  const hands = getHands();
+
+  const totalHands = hands.length;
+  const totalProfit = hands.reduce((sum, h) => sum + (h.profit || 0), 0);
+
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const profit30d = hands
+    .filter(h => new Date(h.dateTime) >= thirtyDaysAgo)
+    .reduce((sum, h) => sum + (h.profit || 0), 0);
+
+  const maxLoss = hands.length > 0 ? Math.min(...hands.map(h => h.profit || 0)) : 0;
+
+  const tiltLoss = hands
+    .filter(h => (h.emotionIndex || 0) >= 4)
+    .reduce((sum, h) => sum + (h.profit || 0), 0);
+
+  document.getElementById('dashTotalHands').textContent = totalHands;
+  const tpEl = document.getElementById('dashTotalProfit');
+  tpEl.textContent = formatMoney(totalProfit);
+  tpEl.className = 'value ' + (totalProfit >= 0 ? 'positive' : 'negative');
+
+  const p30El = document.getElementById('dashProfit30d');
+  p30El.textContent = formatMoney(profit30d);
+  p30El.className = 'value ' + (profit30d >= 0 ? 'positive' : 'negative');
+
+  const mlEl = document.getElementById('dashMaxLoss');
+  mlEl.textContent = maxLoss < 0 ? formatMoney(maxLoss) : '¥0';
+  mlEl.className = 'value negative';
+
+  document.getElementById('dashTiltLoss').textContent = formatMoney(tiltLoss);
+
+  // Recent hands
+  const recent = hands.slice(0, 8);
+  const recentList = document.getElementById('recentHands');
+  document.getElementById('recentCount').textContent = totalHands > 0 ? `共 ${totalHands} 手` : '';
+
+  if (recent.length === 0) {
+    recentList.innerHTML = '<div class="empty-state"><div class="icon">♠</div><div class="text">还没有记录，点击"记录新手牌"开始</div></div>';
+  } else {
+    recentList.innerHTML = recent.map(h => `
+      <div class="recent-item" onclick="viewHandDetail('${h.id}')">
+        <div class="hand-info">
+          <div>
+            <div class="cards">${h.holeCards || '??'}</div>
+            <div class="meta">${formatDate(h.dateTime)} · ${h.position || ''}</div>
+            ${(h.tags || []).length > 0 ? `<div class="tags-row">${h.tags.slice(0,2).map(t => `<span class="tag-dot">${t}</span>`).join('')}</div>` : ''}
+          </div>
+        </div>
+        <div class="profit ${(h.profit || 0) >= 0 ? 'win' : 'loss'}">${formatMoneyShort(h.profit || 0)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+// ---------- New Hand Form ----------
+function resetForm() {
+  document.getElementById('editId').value = '';
+  document.getElementById('fDateTime').value = nowLocal();
+  document.getElementById('fSessionStatus').value = '';
+  document.getElementById('fHoleCards').value = '';
+  document.getElementById('fPreflop').value = '';
+  document.getElementById('fFlop').value = '';
+  document.getElementById('fTurn').value = '';
+  document.getElementById('fRiver').value = '';
+  document.getElementById('fProfit').value = '';
+  document.getElementById('fEmotion').value = 0;
+  document.getElementById('emotionValue').textContent = '0';
+  document.getElementById('emotionDesc').textContent = '完全冷静';
+  document.getElementById('fReview').value = '';
+  document.getElementById('btnSubmit').textContent = '💾 保存手牌';
+
+  // Reset all chip groups
+  document.querySelectorAll('#page-new-hand .chip-group .chip').forEach(c => c.classList.remove('selected'));
+  // special: singular selects
+  document.querySelectorAll('#ratingGroup .rating-btn').forEach(c => c.classList.remove('selected'));
+}
+
+function fillForm(hand) {
+  document.getElementById('editId').value = hand.id;
+  document.getElementById('fDateTime').value = hand.dateTime || nowLocal();
+  document.getElementById('fSessionStatus').value = hand.sessionStatus || '';
+  document.getElementById('fHoleCards').value = hand.holeCards || '';
+  document.getElementById('fPreflop').value = hand.preflopAction || '';
+  document.getElementById('fFlop').value = hand.flop || '';
+  document.getElementById('fTurn').value = hand.turn || '';
+  document.getElementById('fRiver').value = hand.river || '';
+  document.getElementById('fProfit').value = hand.profit != null ? hand.profit : '';
+  document.getElementById('fEmotion').value = hand.emotionIndex || 0;
+  document.getElementById('emotionValue').textContent = hand.emotionIndex || 0;
+  updateEmotionDesc(hand.emotionIndex || 0);
+  document.getElementById('fReview').value = hand.review || '';
+  document.getElementById('btnSubmit').textContent = '💾 更新手牌';
+
+  // Reset chips
+  document.querySelectorAll('#page-new-hand .chip-group .chip').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('#ratingGroup .rating-btn').forEach(c => c.classList.remove('selected'));
+
+  // Set singular chips
+  setChip('chipStakes', hand.stakes);
+  setChip('chipStack', hand.effectiveStack);
+  setChip('chipPosition', hand.position);
+
+  // Set multi chips
+  setMultiChips('chipTags', hand.tags || []);
+  setMultiChips('chipErrors', hand.errors || []);
+
+  // Set rating
+  if (hand.handQuality) {
+    const rb = document.querySelector(`#ratingGroup .rating-btn[data-value="${hand.handQuality}"]`);
+    if (rb) rb.classList.add('selected');
+  }
+}
+
+function setChip(groupId, value) {
+  if (!value) return;
+  const chip = document.querySelector(`#${groupId} .chip[data-value="${value}"]`);
+  if (chip) chip.classList.add('selected');
+}
+
+function setMultiChips(groupId, values) {
+  values.forEach(v => {
+    const chip = document.querySelector(`#${groupId} .chip[data-value="${v}"]`);
+    if (chip) chip.classList.add('selected');
+  });
+}
+
+function getSelectedChip(groupId) {
+  const sel = document.querySelector(`#${groupId} .chip.selected`);
+  return sel ? sel.dataset.value : '';
+}
+
+function getSelectedChips(groupId) {
+  return Array.from(document.querySelectorAll(`#${groupId} .chip.selected`)).map(c => c.dataset.value);
+}
+
+function getSelectedRating() {
+  const sel = document.querySelector('#ratingGroup .rating-btn.selected');
+  return sel ? sel.dataset.value : '';
+}
+
+function updateEmotionDesc(val) {
+  const descs = ['完全冷静', '正常', '略受影响', '想赢', '明显想追回', '🔥 Tilt 上头'];
+  document.getElementById('emotionDesc').textContent = descs[val] || '';
+}
+
+// Chip click handlers
+document.addEventListener('click', function(e) {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+
+  const group = chip.parentElement;
+  const groupId = group.id;
+
+  // Groups that support multi-select
+  const multiGroups = ['chipTags', 'chipErrors'];
+
+  if (multiGroups.includes(groupId)) {
+    // Special: if "无错误" is selected, deselect others
+    if (groupId === 'chipErrors' && chip.dataset.value === '无错误') {
+      if (!chip.classList.contains('selected')) {
+        group.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+      } else {
+        chip.classList.remove('selected');
+      }
+    } else if (groupId === 'chipErrors') {
+      // Deselect "无错误" if selecting something else
+      group.querySelector('.chip[data-value="无错误"]')?.classList.remove('selected');
+      chip.classList.toggle('selected');
+    } else {
+      chip.classList.toggle('selected');
+    }
+  } else {
+    // Single select
+    group.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+  }
+});
+
+// Rating click
+document.getElementById('ratingGroup').addEventListener('click', function(e) {
+  const btn = e.target.closest('.rating-btn');
+  if (!btn) return;
+  this.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+});
+
+// Emotion slider
+document.getElementById('fEmotion').addEventListener('input', function() {
+  const val = parseInt(this.value);
+  document.getElementById('emotionValue').textContent = val;
+  updateEmotionDesc(val);
+});
+
+// Form submit
+document.getElementById('handForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  const editId = document.getElementById('editId').value;
+  const dateTime = document.getElementById('fDateTime').value;
+  const holeCards = document.getElementById('fHoleCards').value.trim();
+  const profitStr = document.getElementById('fProfit').value;
+  const handQuality = getSelectedRating();
+  const position = getSelectedChip('chipPosition');
+  const stakes = getSelectedChip('chipStakes');
+
+  if (!dateTime) { showToast('请选择日期时间', 'error'); return; }
+  if (!stakes) { showToast('请选择游戏级别', 'error'); return; }
+  if (!position) { showToast('请选择位置', 'error'); return; }
+  if (!holeCards) { showToast('请输入手牌', 'error'); return; }
+  if (profitStr === '') { showToast('请输入盈亏', 'error'); return; }
+  if (!handQuality) { showToast('请选择手牌质量评分', 'error'); return; }
+
+  const profit = parseInt(profitStr) || 0;
+
+  const handData = {
+    dateTime,
+    sessionStatus: document.getElementById('fSessionStatus').value,
+    stakes,
+    effectiveStack: getSelectedChip('chipStack'),
+    position,
+    holeCards: holeCards.toUpperCase(),
+    preflopAction: document.getElementById('fPreflop').value.trim(),
+    flop: document.getElementById('fFlop').value.trim(),
+    turn: document.getElementById('fTurn').value.trim(),
+    river: document.getElementById('fRiver').value.trim(),
+    profit,
+    tags: getSelectedChips('chipTags'),
+    emotionIndex: parseInt(document.getElementById('fEmotion').value),
+    handQuality,
+    errors: getSelectedChips('chipErrors'),
+    review: document.getElementById('fReview').value.trim()
+  };
+
+  if (editId) {
+    updateHand(editId, handData);
+    showToast('手牌已更新 ✓', 'success');
+  } else {
+    addHand(handData);
+    showToast('手牌已保存 ✓', 'success');
+  }
+
+  resetForm();
+  pageCache['new-hand'] = null;
+  navigateTo('dashboard');
+});
+
+// ---------- Statistics ----------
+function renderStats() {
+  const hands = getHands();
+  if (hands.length === 0) {
+    ['statsEmotion','statsErrors','statsTags','statsDeep','statsTop10'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '<div class="empty-state"><div class="icon">📊</div><div class="text">暂无数据，请先记录手牌</div></div>';
+    });
+    drawEmptyChart('chartEmotion');
+    drawEmptyChart('chartTrend');
+    return;
+  }
+
+  drawEmotionChart(hands);
+  drawTrendChart(hands);
+  renderErrorRanking(hands);
+  renderTagStats(hands);
+  renderDeepStats(hands);
+  renderTopLosses(hands);
+}
+
+function drawEmptyChart(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 200 * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = '200px';
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#666';
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('暂无数据', rect.width / 2, 100);
+}
+
+function drawEmotionChart(hands) {
+  const canvas = document.getElementById('chartEmotion');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const W = rect.width;
+  const H = 200;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  // Data
+  const groups = {};
+  for (let i = 0; i <= 5; i++) groups[i] = { count: 0, profit: 0 };
+  hands.forEach(h => {
+    const ei = h.emotionIndex || 0;
+    groups[ei].count++;
+    groups[ei].profit += (h.profit || 0);
+  });
+
+  const emotions = ['完全冷静', '正常', '略受影响', '想赢', '明显想追回', 'Tilt上头'];
+  const colors = ['#2ecc71', '#27ae60', '#f0c040', '#e67e22', '#e74c3c', '#c0392b'];
+
+  const padding = { top: 10, right: 20, bottom: 50, left: 60 };
+  const chartW = W - padding.left - padding.right;
+  const chartH = H - padding.top - padding.bottom;
+  const barW = chartW / 6 - 8;
+
+  const maxVal = Math.max(...Object.values(groups).map(g => Math.abs(g.profit)), 10000);
+  const scale = chartH / (maxVal * 1.2);
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = '#2a2a2a';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = padding.top + (chartH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(W - padding.right, y);
+    ctx.stroke();
+  }
+
+  // Zero line
+  const zeroY = padding.top + chartH / 2;
+  ctx.strokeStyle = '#444';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padding.left, zeroY);
+  ctx.lineTo(W - padding.right, zeroY);
+  ctx.stroke();
+
+  // Bars
+  Object.entries(groups).forEach(([ei, data], i) => {
+    const x = padding.left + (chartW / 6) * i + (chartW / 6 - barW) / 2;
+    const barH = Math.abs(data.profit) * scale;
+    const y = data.profit >= 0 ? zeroY - barH : zeroY;
+
+    ctx.fillStyle = colors[i];
+    ctx.fillRect(x, y, barW, Math.max(barH, 2));
+
+    // Label
+    ctx.fillStyle = '#999';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(emotions[i].slice(0, 3), x + barW / 2, zeroY + 14);
+
+    // Value
+    ctx.fillStyle = data.profit >= 0 ? '#2ecc71' : '#e74c3c';
+    ctx.font = 'bold 10px monospace';
+    const valY = data.profit >= 0 ? y - 4 : y + barH + 14;
+    ctx.fillText(formatMoneyShort(data.profit), x + barW / 2, valY);
+  });
+}
+
+function drawTrendChart(hands) {
+  const canvas = document.getElementById('chartTrend');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const W = rect.width;
+  const H = 200;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  // Cumulative profit over time (sorted by date)
+  const sorted = [...hands].sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+  const points = [];
+  let cum = 0;
+  sorted.forEach((h, i) => {
+    cum += (h.profit || 0);
+    points.push({ x: i, y: cum });
+  });
+
+  const padding = { top: 20, right: 20, bottom: 30, left: 60 };
+  const chartW = W - padding.left - padding.right;
+  const chartH = H - padding.top - padding.bottom;
+
+  if (points.length === 0) return;
+
+  const yVals = points.map(p => p.y);
+  let yMin = Math.min(0, ...yVals);
+  let yMax = Math.max(0, ...yVals);
+  if (yMax - yMin < 10000) { yMax += 5000; yMin -= 5000; }
+
+  const scaleX = points.length > 1 ? chartW / (points.length - 1) : chartW;
+  const scaleY = chartH / (yMax - yMin || 1);
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = '#2a2a2a';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = padding.top + (chartH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(W - padding.right, y);
+    ctx.stroke();
+  }
+
+  // Zero line
+  const zeroY = padding.top + (yMax / (yMax - yMin)) * chartH;
+  ctx.strokeStyle = '#444';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padding.left, zeroY);
+  ctx.lineTo(W - padding.right, zeroY);
+  ctx.stroke();
+
+  // Area fill
+  ctx.beginPath();
+  ctx.moveTo(padding.left, zeroY);
+  points.forEach(p => {
+    const sx = padding.left + p.x * scaleX;
+    const sy = padding.top + (yMax - p.y) * scaleY;
+    ctx.lineTo(sx, sy);
+  });
+  ctx.lineTo(padding.left + points[points.length - 1].x * scaleX, zeroY);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, padding.top, 0, padding.top + chartH);
+  grad.addColorStop(0, 'rgba(46, 204, 113, 0.15)');
+  grad.addColorStop(1, 'rgba(231, 76, 60, 0.05)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.strokeStyle = '#2ecc71';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  points.forEach((p, i) => {
+    const sx = padding.left + p.x * scaleX;
+    const sy = padding.top + (yMax - p.y) * scaleY;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  });
+  ctx.stroke();
+
+  // Dots
+  const step = Math.max(1, Math.floor(points.length / 20));
+  points.forEach((p, i) => {
+    if (i % step !== 0 && i !== points.length - 1) return;
+    const sx = padding.left + p.x * scaleX;
+    const sy = padding.top + (yMax - p.y) * scaleY;
+    ctx.fillStyle = p.y >= 0 ? '#2ecc71' : '#e74c3c';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function renderErrorRanking(hands) {
+  const errorMap = {};
+  hands.forEach(h => {
+    (h.errors || []).forEach(err => {
+      if (err === '无错误') return;
+      if (!errorMap[err]) errorMap[err] = { count: 0, loss: 0 };
+      errorMap[err].count++;
+      if ((h.profit || 0) < 0) errorMap[err].loss += h.profit;
+    });
+  });
+
+  const sorted = Object.entries(errorMap).sort((a, b) => b[1].count - a[1].count);
+
+  const container = document.getElementById('errorRanking');
+  if (sorted.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="text">暂无错误记录 🎉</div></div>';
+    return;
+  }
+
+  container.innerHTML = `
+    <table class="stat-table">
+      ${sorted.map(([name, data]) => `
+        <tr>
+          <td>${name}</td>
+          <td><span class="count">${data.count}次</span></td>
+          <td class="profit-cell loss">${formatMoneyShort(data.loss)}</td>
+        </tr>
+      `).join('')}
+    </table>
+  `;
+}
+
+function renderTagStats(hands) {
+  const tagMap = {};
+  hands.forEach(h => {
+    (h.tags || []).forEach(tag => {
+      if (!tagMap[tag]) tagMap[tag] = { count: 0, profit: 0 };
+      tagMap[tag].count++;
+      tagMap[tag].profit += (h.profit || 0);
+    });
+  });
+
+  const sorted = Object.entries(tagMap).sort((a, b) => b[1].count - a[1].count);
+
+  const container = document.getElementById('tagStats');
+  if (sorted.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="text">暂无标签数据</div></div>';
+    return;
+  }
+
+  container.innerHTML = `
+    <table class="stat-table">
+      ${sorted.map(([name, data]) => `
+        <tr>
+          <td>${name}</td>
+          <td><span class="count">${data.count}次</span></td>
+          <td class="profit-cell ${data.profit >= 0 ? 'win' : 'loss'}">${formatMoneyShort(data.profit)}</td>
+        </tr>
+      `).join('')}
+    </table>
+  `;
+}
+
+function renderDeepStats(hands) {
+  const deep = hands.filter(h => h.effectiveStack === '>300BB');
+  const container = document.getElementById('deepStats');
+
+  if (deep.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="text">暂无 >300BB 深码记录</div></div>';
+    return;
+  }
+
+  const totalProfit = deep.reduce((sum, h) => sum + (h.profit || 0), 0);
+  container.innerHTML = `
+    <table class="stat-table">
+      <tr><td>参与次数</td><td>${deep.length} 手</td></tr>
+      <tr><td>总盈亏</td><td class="profit-cell ${totalProfit >= 0 ? 'win' : 'loss'}">${formatMoneyShort(totalProfit)}</td></tr>
+    </table>
+  `;
+}
+
+function renderTopLosses(hands) {
+  const container = document.getElementById('topLosses');
+  const sorted = [...hands].sort((a, b) => (a.profit || 0) - (b.profit || 0));
+  const top10 = sorted.slice(0, 10).filter(h => (h.profit || 0) < 0);
+
+  if (top10.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="text">暂无亏损记录</div></div>';
+    return;
+  }
+
+  container.innerHTML = top10.map((h, i) => `
+    <div class="recent-item" onclick="viewHandDetail('${h.id}')">
+      <div class="hand-info">
+        <div>
+          <div class="cards">${h.holeCards || '??'}</div>
+          <div class="meta">${formatDate(h.dateTime)} · ${h.position || ''} · ${QUALITY_LABELS[h.handQuality] || ''}</div>
+        </div>
+      </div>
+      <div class="profit loss">${formatMoneyShort(h.profit || 0)}</div>
+    </div>
+  `).join('');
+}
+
+// ---------- History ----------
+let historyFilter = 'all';
+
+function renderHistory() {
+  let hands = getHands();
+
+  if (historyFilter === 'win') hands = hands.filter(h => (h.profit || 0) > 0);
+  else if (historyFilter === 'loss') hands = hands.filter(h => (h.profit || 0) < 0);
+  else if (historyFilter === 'tilt') hands = hands.filter(h => (h.emotionIndex || 0) >= 4);
+
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+
+  if (hands.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.innerHTML = hands.map(h => `
+    <div class="history-item">
+      <div class="top-row">
+        <div>
+          <span class="date">${formatDateFull(h.dateTime)}</span>
+          <span class="cards-badge" style="margin-left:8px;">${h.holeCards || '??'}</span>
+        </div>
+        <span class="profit-badge ${(h.profit || 0) >= 0 ? 'win' : 'loss'}">${formatMoneyShort(h.profit || 0)}</span>
+      </div>
+      <div class="mid-row">
+        <span class="info-tag">${h.position || '?'}</span>
+        <span class="info-tag">${h.stakes || '?'}</span>
+        <span class="info-tag">${QUALITY_LABELS[h.handQuality] || ''}</span>
+        ${(h.emotionIndex || 0) >= 3 ? `<span class="info-tag" style="color:var(--accent-light);">情绪${h.emotionIndex}</span>` : ''}
+        ${(h.tags || []).slice(0, 2).map(t => `<span class="info-tag">${t}</span>`).join('')}
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-sm btn-outline" onclick="event.stopPropagation();viewHandDetail('${h.id}')">详情</button>
+        <button class="btn btn-sm btn-outline" onclick="event.stopPropagation();editHand('${h.id}')">修改</button>
+        <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();confirmDelete('${h.id}')">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Filter buttons
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.filter-btn').forEach(b => { b.classList.remove('active'); b.className = b.className.replace('btn-secondary','btn-outline'); });
+    this.classList.add('active');
+    this.classList.remove('btn-outline');
+    this.classList.add('btn-secondary');
+    historyFilter = this.dataset.filter;
+    renderHistory();
+  });
+});
+
+// ---------- Hand Detail Modal ----------
+function viewHandDetail(id) {
+  const hand = getHandById(id);
+  if (!hand) return;
+
+  const sheet = document.getElementById('modalSheet');
+  sheet.innerHTML = `
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h2>手牌详情</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="profit-detail ${(hand.profit || 0) >= 0 ? 'win' : 'loss'}">${formatMoney(hand.profit || 0)}</div>
+    <div class="detail-field">
+      <div class="field-label">日期</div>
+      <div class="field-value">${formatDateFull(hand.dateTime)}</div>
+    </div>
+    <div class="detail-field">
+      <div class="field-label">手牌</div>
+      <div class="field-value" style="font-family:var(--font-mono);font-weight:700;">${hand.holeCards || '-'}</div>
+    </div>
+    <div class="detail-field">
+      <div class="field-label">位置 · 级别 · 筹码</div>
+      <div class="field-value">${hand.position || '-'} · ${hand.stakes || '-'} · ${hand.effectiveStack || '-'}</div>
+    </div>
+    <div class="detail-field">
+      <div class="field-label">当天状态</div>
+      <div class="field-value">${SESSION_LABELS[hand.sessionStatus] || '-'}</div>
+    </div>
+    ${hand.preflopAction ? `<div class="detail-field"><div class="field-label">翻前行动</div><div class="field-value">${hand.preflopAction}</div></div>` : ''}
+    ${hand.flop ? `<div class="detail-field"><div class="field-label">Flop</div><div class="field-value">${hand.flop}</div></div>` : ''}
+    ${hand.turn ? `<div class="detail-field"><div class="field-label">Turn</div><div class="field-value">${hand.turn}</div></div>` : ''}
+    ${hand.river ? `<div class="detail-field"><div class="field-label">River</div><div class="field-value">${hand.river}</div></div>` : ''}
+    <div class="detail-field">
+      <div class="field-label">手牌质量</div>
+      <div class="field-value">${QUALITY_LABELS[hand.handQuality] || '-'}</div>
+    </div>
+    <div class="detail-field">
+      <div class="field-label">情绪指数</div>
+      <div class="field-value">${hand.emotionIndex != null ? hand.emotionIndex + '/5' : '-'}</div>
+    </div>
+    ${(hand.tags || []).length > 0 ? `
+    <div class="detail-field">
+      <div class="field-label">标签</div>
+      <div class="detail-chips">${hand.tags.map(t => `<span class="chip selected">${t}</span>`).join('')}</div>
+    </div>` : ''}
+    ${(hand.errors || []).length > 0 ? `
+    <div class="detail-field">
+      <div class="field-label">错误原因</div>
+      <div class="detail-chips">${hand.errors.map(t => `<span class="chip selected">${t}</span>`).join('')}</div>
+    </div>` : ''}
+    ${hand.review ? `
+    <div class="detail-field">
+      <div class="field-label">复盘</div>
+      <div class="field-value">${hand.review}</div>
+    </div>` : ''}
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeModal();editHand('${hand.id}')">✏ 修改</button>
+      <button class="btn btn-danger" style="flex:1;" onclick="closeModal();confirmDelete('${hand.id}')">🗑 删除</button>
+    </div>
+  `;
+
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+}
+
+function confirmDelete(id) {
+  if (confirm('确定要删除这手牌吗？此操作不可撤销。')) {
+    deleteHand(id);
+    showToast('手牌已删除', 'success');
+    if (currentPage === 'dashboard') renderDashboard();
+    if (currentPage === 'history') renderHistory();
+    if (currentPage === 'stats') renderStats();
+  }
+}
+
+function editHand(id) {
+  const hand = getHandById(id);
+  if (!hand) return;
+  pageCache['new-hand'] = { mode: 'edit', hand };
+  navigateTo('new-hand', { mode: 'edit', hand });
+}
+
+// Modal overlay click to close
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ---------- Export & Backup ----------
+function exportCSV() {
+  const hands = getHands();
+  if (hands.length === 0) { showToast('暂无数据可导出', 'error'); return; }
+
+  const headers = ['日期','当天状态','级别','筹码深度','位置','手牌','翻前行动','Flop','Turn','River','盈亏','标签','情绪指数','质量评分','错误原因','复盘'];
+  const rows = hands.map(h => [
+    h.dateTime || '',
+    SESSION_LABELS[h.sessionStatus] || '',
+    h.stakes || '',
+    h.effectiveStack || '',
+    h.position || '',
+    h.holeCards || '',
+    h.preflopAction || '',
+    h.flop || '',
+    h.turn || '',
+    h.river || '',
+    h.profit || 0,
+    (h.tags || []).join(';'),
+    h.emotionIndex || 0,
+    h.handQuality || '',
+    (h.errors || []).join(';'),
+    h.review || ''
+  ].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','));
+
+  const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+  downloadFile('kun_poker_journal_export.csv', csv, 'text/csv;charset=utf-8');
+  showToast('CSV 已导出 ✓', 'success');
+}
+
+function downloadBackup() {
+  const hands = getHands();
+  const backup = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    totalHands: hands.length,
+    hands: hands
+  };
+  downloadFile('kun_poker_journal_backup.json', JSON.stringify(backup, null, 2), 'application/json');
+  showToast('备份已下载 ✓', 'success');
+}
+
+function restoreBackup(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.hands || !Array.isArray(data.hands)) throw new Error('Invalid format');
+      if (!confirm(`即将恢复 ${data.hands.length} 手牌记录。\n导出时间：${data.exportedAt || '未知'}\n\n⚠ 当前数据将被覆盖，确定继续？`)) return;
+      saveHands(data.hands);
+      showToast(`已恢复 ${data.hands.length} 手记录 ✓`, 'success');
+      renderDashboard();
+      closeBackupModal();
+    } catch (err) {
+      showToast('文件格式无效，请选择正确的备份文件', 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function downloadFile(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function clearAllData() {
+  if (confirm('⚠ 确定要清除所有数据吗？\n\n此操作不可撤销。建议先导出备份。')) {
+    if (confirm('再次确认：清除所有手牌记录？')) {
+      saveHands([]);
+      showToast('所有数据已清除', 'success');
+      renderDashboard();
+      closeBackupModal();
+    }
+  }
+}
+
+// ---------- AI Export ----------
+function generateAIExport() {
+  const hands = getHands();
+  if (hands.length === 0) { showToast('暂无数据', 'error'); return; }
+
+  const recent = hands.slice(0, 50);
+  let text = `=== Kun Poker Journal - AI 复盘数据 (最近 ${recent.length} 手) ===\n\n`;
+  text += `导出时间：${new Date().toLocaleString('zh-CN')}\n`;
+  text += `累计手牌：${hands.length} 手\n`;
+  text += `累计盈亏：${formatMoney(hands.reduce((s,h) => s + (h.profit||0), 0))}\n\n`;
+  text += `---\n\n`;
+
+  recent.forEach((h, i) => {
+    text += `【第 ${i+1} 手】 ${formatDateFull(h.dateTime)}\n`;
+    text += `手牌：${h.holeCards} | 位置：${h.position} | 级别：${h.stakes}\n`;
+    if (h.preflopAction) text += `翻前：${h.preflopAction}\n`;
+    if (h.flop) text += `Flop：${h.flop}\n`;
+    if (h.turn) text += `Turn：${h.turn}\n`;
+    if (h.river) text += `River：${h.river}\n`;
+    text += `结果：${formatMoney(h.profit||0)}\n`;
+    text += `评分：${QUALITY_LABELS[h.handQuality] || '?'} | 情绪：${h.emotionIndex}/5\n`;
+    if ((h.tags||[]).length) text += `标签：${h.tags.join('、')}\n`;
+    if ((h.errors||[]).length) text += `错误：${h.errors.join('、')}\n`;
+    if (h.review) text += `复盘：${h.review}\n`;
+    text += `\n`;
+  });
+
+  text += `---\n请帮我分析以上手牌，重点关注：\n`;
+  text += `1. 我的主要漏洞在哪里？\n`;
+  text += `2. 情绪对我的决策影响有多大？\n`;
+  text += `3. 哪些场景的 EV 损失最大？\n`;
+  text += `4. 我应该优先改进哪 3 个方面？\n`;
+
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('AI 复盘文本已复制 ✓，可直接发给 ChatGPT', 'success');
+    }).catch(() => {
+      downloadFile('kun_poker_ai_review.txt', text, 'text/plain');
+      showToast('已下载 AI 复盘文件', 'success');
+    });
+  } else {
+    downloadFile('kun_poker_ai_review.txt', text, 'text/plain');
+    showToast('已下载 AI 复盘文件', 'success');
+  }
+}
+
+// ---------- Backup Modal ----------
+function openBackupModal() {
+  document.getElementById('backupOverlay').style.display = 'flex';
+}
+function closeBackupModal() {
+  document.getElementById('backupOverlay').style.display = 'none';
+}
+
+document.getElementById('backupOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeBackupModal();
+});
+
+// ---------- Event Bindings ----------
+document.getElementById('btnNewHand').addEventListener('click', () => navigateTo('new-hand'));
+document.getElementById('btnGoStats').addEventListener('click', () => navigateTo('stats'));
+document.getElementById('btnGoHistory').addEventListener('click', () => navigateTo('history'));
+document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+document.getElementById('btnExportCSV2').addEventListener('click', () => { exportCSV(); closeBackupModal(); });
+document.getElementById('btnBackup').addEventListener('click', openBackupModal);
+document.getElementById('backupClose').addEventListener('click', closeBackupModal);
+document.getElementById('btnDownloadBackup').addEventListener('click', downloadBackup);
+document.getElementById('btnRestore').addEventListener('click', () => document.getElementById('restoreFile').click());
+document.getElementById('restoreFile').addEventListener('change', function(e) {
+  if (e.target.files[0]) restoreBackup(e.target.files[0]);
+});
+document.getElementById('btnClearAll').addEventListener('click', clearAllData);
+document.getElementById('btnAIExport').addEventListener('click', generateAIExport);
+document.getElementById('navSettings').addEventListener('click', openBackupModal);
+
+// Navigation
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', function() {
+    const page = this.dataset.page;
+    if (page) navigateTo(page);
+  });
+});
+
+// Handle window resize for charts
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    if (currentPage === 'stats') renderStats();
+  }, 300);
+});
+
+// Prevent pull-to-refresh on mobile
+document.addEventListener('touchmove', function(e) {
+  if (e.target.closest('.content') && e.target.closest('.content').scrollTop <= 0) {
+    // Allow normal scrolling
+  }
+}, { passive: true });
+
+// ---------- Initial Render ----------
+document.getElementById('fDateTime').value = nowLocal();
+renderDashboard();
+
+console.log('♠ Kun Poker Journal 已就绪');
+console.log('💾 数据存储: localStorage');
+console.log('📱 适配: 手机浏览器');
+</script>
+
+</body>
+</html>
